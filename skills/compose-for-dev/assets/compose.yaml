@@ -1,0 +1,104 @@
+# Development compose file template (Compose Specification, Docker Compose v2.22+ for watch).
+# Copy to the project root as compose.yaml and adjust names, ports and paths.
+#
+#   docker compose up --watch          # start and sync code changes
+#   docker compose --profile tools up  # also start mailpit / adminer
+#   docker compose --profile worker up # also start the background worker
+#
+# Production settings do not belong here: keep them in compose.prod.yaml and run
+#   docker compose -f compose.yaml -f compose.prod.yaml config   to review the merge.
+
+name: myapp
+
+x-app-env: &app-env
+  DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/app
+  REDIS_URL: redis://redis:6379/0
+  APP_ENV: development
+
+services:
+  app:
+    build:
+      context: .
+      target: dev            # a 'dev' stage in the Dockerfile with dev dependencies
+    command: ["npm", "run", "dev"]
+    init: true
+    environment: *app-env
+    env_file:
+      - path: .env
+        required: false      # Compose 2.24+; personal overrides, never committed
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    develop:
+      watch:
+        - action: sync
+          path: ./src
+          target: /app/src
+          ignore:
+            - "**/*.test.*"
+        - action: sync+restart
+          path: ./config
+          target: /app/config
+        - action: rebuild
+          path: package.json
+        - action: rebuild
+          path: package-lock.json
+
+  worker:
+    build:
+      context: .
+      target: dev
+    command: ["npm", "run", "worker"]
+    init: true
+    environment: *app-env
+    profiles: ["worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    profiles: ["tools"]
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  adminer:
+    image: adminer:4
+    profiles: ["tools"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - db
+
+volumes:
+  db-data:

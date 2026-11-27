@@ -1,0 +1,36 @@
+{
+  "name": "docker-container-skills",
+  "description": "Agent Skills for building small, fast, secure container images and running them well.",
+  "owner": {
+    "name": "Saizul Amin",
+    "url": "https://github.com/saizul"
+  },
+  "plugins": [
+    {
+      "name": "docker-container-skills",
+      "source": "./",
+      "description": "Dockerfile optimisation and linting, image size analysis, .dockerignore generation, multi-arch buildx builds, health checks and graceful shutdown, Compose for local dev, runtime security audits and registry tagging/retention.",
+      "category": "devops",
+      "tags": [
+        "docker",
+        "dockerfile",
+        "containers",
+        "buildx",
+        "multi-arch",
+        "docker-compose",
+        "container-security",
+        "oci"
+      ],
+      "skills": [
+        "./skills/dockerfile-optimizer",
+        "./skills/image-size-analysis",
+        "./skills/dockerignore-generator",
+        "./skills/multi-arch-builds",
+        "./skills/healthchecks-and-signals",
+        "./skills/compose-for-dev",
+        "./skills/container-runtime-security",
+        "./skills/registry-and-tagging"
+      ]
+    }
+  ]
+}

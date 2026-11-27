@@ -1,0 +1,5 @@
+{"count": 3, "results": [
+  {"name": "1.0.1", "last_updated": "2026-01-02T00:00:00.000000Z", "digest": "sha256:aaaa"},
+  {"name": "1.0.0", "last_updated": "2026-01-01T00:00:00.000000Z", "digest": "sha256:bbbb"},
+  {"name": "nightly-20260101", "last_updated": "2026-01-01T00:00:00.000000Z", "digest": "sha256:cccc"}
+]}

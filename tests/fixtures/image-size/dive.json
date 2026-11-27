@@ -1,0 +1,16 @@
+{
+  "layer": [
+    {"index": 0, "id": "aaa", "digestId": "sha256:aaa", "sizeBytes": 77800000, "command": "#(nop) ADD file:base in / "},
+    {"index": 1, "id": "bbb", "digestId": "sha256:bbb", "sizeBytes": 245000000, "command": "RUN /bin/sh -c pip install -r requirements.txt # buildkit"},
+    {"index": 2, "id": "ccc", "digestId": "sha256:ccc", "sizeBytes": 0, "command": "RUN /bin/sh -c rm -rf /root/.cache/pip # buildkit"}
+  ],
+  "image": {
+    "sizeBytes": 322800000,
+    "inefficientBytes": 61000000,
+    "efficiencyScore": 0.81,
+    "fileReference": [
+      {"count": 2, "sizeBytes": 58000000, "file": "/root/.cache/pip/http-v2/wheels.bin"},
+      {"count": 2, "sizeBytes": 3000000, "file": "/usr/lib/python3/dist-packages/x.py"}
+    ]
+  }
+}

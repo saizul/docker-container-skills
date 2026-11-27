@@ -1,0 +1,19 @@
+{
+  "Id": "9f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a0",
+  "Name": "/api",
+  "Config": {"User": "10001:10001", "Env": ["PATH=/usr/bin:/bin", "NODE_ENV=production"], "Image": "ghcr.io/example/api:1.4.2"},
+  "HostConfig": {
+    "Binds": null,
+    "NetworkMode": "app_default",
+    "PortBindings": {"3000/tcp": [{"HostIp": "127.0.0.1", "HostPort": "3000"}]},
+    "Privileged": false,
+    "CapAdd": ["NET_BIND_SERVICE"],
+    "CapDrop": ["ALL"],
+    "SecurityOpt": ["no-new-privileges:true"],
+    "ReadonlyRootfs": true,
+    "PidMode": "",
+    "Memory": 536870912,
+    "PidsLimit": 200
+  },
+  "Mounts": [{"Type": "tmpfs", "Source": "", "Destination": "/tmp", "RW": true}]
+}

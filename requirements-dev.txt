@@ -1,0 +1,4 @@
+pytest>=8
+ruff>=0.6
+# Optional: lets the compose-for-dev tests parse the compose.yaml template.
+pyyaml>=6

@@ -1,0 +1,46 @@
+name: Bug report
+description: A script crashed, reported a wrong finding, or a skill gave wrong or unsafe advice
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste secrets, registry tokens, `.env` files or unredacted `docker inspect` / `docker compose config` output** (they contain environment values).
+        Reduce the input to the few lines that reproduce the problem and replace values with fakes.
+  - type: dropdown
+    id: skill
+    attributes:
+      label: Skill
+      options:
+        - dockerfile-optimizer
+        - image-size-analysis
+        - dockerignore-generator
+        - multi-arch-builds
+        - healthchecks-and-signals
+        - compose-for-dev
+        - container-runtime-security
+        - registry-and-tagging
+        - validator / repository tooling
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: The command you ran, its output, and (for wrong findings) a minimal redacted input (Dockerfile, JSON).
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "Docker 28.x, Compose 2.3x, buildx 0.2x, Python 3.12, Claude Code / Codex CLI"
+    validations:
+      required: true

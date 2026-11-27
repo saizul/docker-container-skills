@@ -1,0 +1,5 @@
+[
+  {"CreatedBy": "ENTRYPOINT [\"/app\"]", "ID": "sha256:0aa1", "Size": 0},
+  {"CreatedBy": "COPY /out/app /app # buildkit", "ID": "<missing>", "Size": 8123456},
+  {"CreatedBy": "/bin/sh -c #(nop) ADD file:base in / ", "ID": "<missing>", "Size": 2012345}
+]

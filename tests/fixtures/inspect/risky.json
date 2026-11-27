@@ -1,0 +1,31 @@
+[
+  {
+    "Id": "0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c",
+    "Name": "/portainer",
+    "Config": {
+      "Hostname": "0b1c2d3e4f5a",
+      "User": "",
+      "Env": ["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "ADMIN_PASSWORD=fake-value", "DB_PASSWORD_FILE=/run/secrets/db"],
+      "Image": "portainer/portainer-ce:2.21.4"
+    },
+    "HostConfig": {
+      "Binds": ["/var/run/docker.sock:/var/run/docker.sock", "/etc:/host-etc"],
+      "NetworkMode": "host",
+      "PortBindings": {"9443/tcp": [{"HostIp": "", "HostPort": "9443"}]},
+      "Privileged": true,
+      "CapAdd": ["SYS_ADMIN", "NET_ADMIN"],
+      "CapDrop": null,
+      "SecurityOpt": ["seccomp=unconfined"],
+      "ReadonlyRootfs": false,
+      "PidMode": "host",
+      "Memory": 0,
+      "PidsLimit": null,
+      "Devices": [{"PathOnHost": "/dev/kmsg", "PathInContainer": "/dev/kmsg", "CgroupPermissions": "rwm"}]
+    },
+    "Mounts": [
+      {"Type": "bind", "Source": "/var/run/docker.sock", "Destination": "/var/run/docker.sock", "Mode": "", "RW": true},
+      {"Type": "bind", "Source": "/etc", "Destination": "/host-etc", "Mode": "", "RW": true},
+      {"Type": "volume", "Name": "portainer_data", "Source": "/var/lib/docker/volumes/portainer_data/_data", "Destination": "/data", "RW": true}
+    ]
+  }
+]

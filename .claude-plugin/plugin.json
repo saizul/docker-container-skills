@@ -1,0 +1,25 @@
+{
+  "name": "docker-container-skills",
+  "displayName": "Docker Container Skills",
+  "version": "0.1.0",
+  "description": "Agent Skills for containers: Dockerfile linting and multi-stage rewrites, image size analysis, .dockerignore generation, multi-arch buildx, health checks and graceful shutdown, Compose watch for dev, runtime security audits from docker inspect, and image tagging/retention plans.",
+  "author": {
+    "name": "Saizul Amin",
+    "url": "https://github.com/saizul"
+  },
+  "homepage": "https://github.com/saizul/docker-container-skills",
+  "repository": "https://github.com/saizul/docker-container-skills",
+  "license": "MIT",
+  "keywords": [
+    "docker",
+    "dockerfile",
+    "containers",
+    "container-image",
+    "buildx",
+    "multi-arch",
+    "docker-compose",
+    "container-security",
+    "healthcheck",
+    "oci"
+  ]
+}
