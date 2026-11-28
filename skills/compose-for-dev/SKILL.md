@@ -1,6 +1,6 @@
 ---
 name: compose-for-dev
-description: Set up a fast local development loop with Docker Compose - develop.watch (sync, sync+restart, rebuild) instead of slow bind mounts, ignore rules for node_modules/.venv, profiles for optional services (worker, mailpit, adminer), env files and ${VAR:?} interpolation, depends_on with service_healthy, dev vs prod files with merge/override, localhost-only ports. Ships a ready compose.yaml template and .env.example, plus a script that checks 'docker compose config --format json' for watch rules without target, watch paths that are also bind-mounted, syncing the whole context without ignoring node_modules, manifests that never trigger a rebuild, bind mounts hiding node_modules, databases published on all interfaces, dev tools without a profile and depends_on that ignores health checks. Use when the user wants hot reload in Docker, says file changes are not picked up or the app is slow on macOS bind mounts, asks how to use compose watch or profiles, or sets up compose for a new project's local development.
+description: Set up a fast local development loop with Docker Compose - develop.watch (sync, sync+restart, rebuild) instead of slow bind mounts, ignore rules for node_modules/.venv, profiles for optional services (worker, mailpit, adminer), env files and ${VAR:?} interpolation, depends_on with service_healthy, dev vs prod override files, localhost-only ports. Ships a ready compose.yaml template and .env.example, plus a script that checks 'docker compose config --format json' for watch rules without target, watch paths also bind-mounted, syncing the whole context without ignoring node_modules, manifests that never rebuild, bind mounts hiding node_modules, databases published on all interfaces, two services on the same host port, dev tools without a profile and depends_on that ignores health checks. Use when the user wants hot reload in Docker, says file changes are not picked up or the app is slow on macOS bind mounts, asks how to use compose watch or profiles, or sets up compose for a new project's local development.
 license: MIT
 compatibility: Python 3.8+ standard library for the checker. Compose watch needs Docker Compose 2.22+; env_file 'required' needs 2.24+.
 metadata:
@@ -39,7 +39,11 @@ Paths below are relative to this skill's folder (in Claude Code: `${CLAUDE_SKILL
    docker compose config --format json > compose.json
    python3 scripts/compose_dev_check.py compose.json
    docker compose config --format json | python3 scripts/compose_dev_check.py - --json
+   python3 scripts/compose_dev_check.py compose.json --ignore watch.missing
    ```
+   `ports.conflict` (high) means two services bind the same host port and protocol on
+   overlapping addresses (ranges included): `docker compose up` would stop with "port is
+   already allocated". `--ignore RULE` skips a rule you have accepted.
    `docker compose config` resolves paths to absolute paths and merges override files, so
    the script sees what Compose will run. Its output contains interpolated environment
    values: do not paste it into chat; run the script on the file.
@@ -73,6 +77,7 @@ Paths below are relative to this skill's folder (in Claude Code: `${CLAUDE_SKILL
 Dev loop plan for "shop" (macOS, Node 22):
 
 HIGH   web: sync+restart rule without target              -> target: /app/config
+HIGH   web: host port 8080 also published by admin        -> "8081:80" for admin
 MEDIUM web: bind mount .:/app hides image node_modules    -> replace with watch sync ./src -> /app/src
 MEDIUM web: watch and bind mount on the same path         -> keep watch, drop the bind mount
 LOW    db: 5432 published on all interfaces               -> "127.0.0.1:5432:5432"

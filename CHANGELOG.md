@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `compose-for-dev`: `compose_dev_check.py` reports `ports.conflict` (high) when two
+  services publish the same host port and protocol on overlapping addresses, including
+  port ranges; new `--ignore RULE` option.
+
 ## [0.1.0] - 2026-11-27
 
 ### Added
