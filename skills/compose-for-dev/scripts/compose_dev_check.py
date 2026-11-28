@@ -5,8 +5,9 @@ Input: the resolved model from 'docker compose config --format json' (file or - 
 Finds: built services without develop.watch, sync rules without target, sync rules that also
 have a bind mount on the same path, syncing the project root without ignoring node_modules /
 .venv, dependency manifests that do not trigger a rebuild, bind mounts that hide the image's
-node_modules, databases published on all interfaces, dev tools without a profile, and
-depends_on that does not wait for a healthy dependency.
+node_modules, databases published on all interfaces, two services publishing the same
+host port, dev tools without a profile, and depends_on that does not wait for a healthy
+dependency.
 
 Read-only. Exit codes: 0 = no findings at or above --fail-on, 1 = findings, 2 = error.
 """
@@ -61,6 +62,41 @@ MANIFESTS = (
     "Cargo.lock",
 )
 HEAVY_DIRS = ("node_modules", ".venv", "vendor", "target", ".git")
+ANY_IP = ("", "0.0.0.0", "::")
+MAX_RANGE = 1024
+
+
+def published_ports(port: dict) -> list[int]:
+    """Host ports of one long-syntax port entry ("8080" or a "8000-8010" range)."""
+    raw = str(port.get("published") or "").strip()
+    if not raw:
+        return []  # ephemeral host port, cannot collide
+    lo, _, hi = raw.partition("-")
+    try:
+        first, last = int(lo), int(hi or lo)
+    except ValueError:
+        return []
+    if last < first or last - first > MAX_RANGE:
+        return []
+    return list(range(first, last + 1))
+
+
+def port_conflicts(services: dict) -> list[dict]:
+    """Pairs of services that bind the same host port and protocol on overlapping addresses."""
+    seen: dict[tuple[int, str], list[tuple[str, str]]] = {}
+    out = []
+    for name, svc in sorted(services.items()):
+        for port in svc.get("ports") or []:
+            if not isinstance(port, dict):
+                continue
+            proto = str(port.get("protocol") or "tcp").lower()
+            ip = str(port.get("host_ip") or "")
+            for host_port in published_ports(port):
+                for other, other_ip in seen.get((host_port, proto), []):
+                    if other != name and (ip in ANY_IP or other_ip in ANY_IP or ip == other_ip):
+                        out.append({"service": name, "other": other, "port": host_port, "protocol": proto})
+                seen.setdefault((host_port, proto), []).append((name, ip))
+    return out
 
 
 def norm(p: str) -> str:
@@ -193,6 +229,20 @@ def check(model: dict, project_dir: str | None = None) -> list[dict]:
                     f"depends_on {dep} only waits for the container to start, although {dep} has a healthcheck",
                     f"depends_on: {{{dep}: {{condition: service_healthy}}}}",
                 )
+    reported = set()
+    for c in port_conflicts(services):
+        key = (c["service"], c["other"], c["port"])
+        if key in reported:
+            continue
+        reported.add(key)
+        add(
+            c["service"],
+            "ports.conflict",
+            "high",
+            f"host port {c['port']}/{c['protocol']} is also published by {c['other']}; "
+            "'docker compose up' fails with 'port is already allocated'",
+            "publish a different host port, or drop the host side to let Docker pick one",
+        )
     findings.sort(key=lambda f: (-SEVERITIES.index(f["severity"]), f["service"]))
     return findings
 
@@ -206,6 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--project-dir", help="project directory, used to detect manifests (default: build contexts)")
     p.add_argument("--fail-on", choices=SEVERITIES, default="medium", help="lowest severity that makes exit 1")
     p.add_argument("--json", action="store_true", help="print JSON")
+    p.add_argument("--ignore", action="append", default=[], metavar="RULE", help="skip a rule id (repeatable)")
     args = p.parse_args(argv)
     try:
         if args.input == "-":
@@ -218,7 +269,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    findings = check(model, args.project_dir)
+    findings = [f for f in check(model, args.project_dir) if f["rule"] not in args.ignore]
     t = SEVERITIES.index(args.fail_on)
     failing = [f for f in findings if SEVERITIES.index(f["severity"]) >= t]
     if args.json:

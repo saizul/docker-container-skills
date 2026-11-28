@@ -166,3 +166,42 @@ def test_cli_errors(tmp_path):
 
 def test_help():
     assert run_script(SKILL, SCRIPT, "--help").returncode == 0
+
+
+def _svc(*ports):
+    return {"image": "nginx", "ports": list(ports)}
+
+
+def test_port_conflict_between_services():
+    services = {
+        "web": _svc({"target": 3000, "published": "8080", "protocol": "tcp"}),
+        "admin": _svc({"target": 80, "published": "8080"}),
+        "docs": _svc({"target": 80, "published": "8081", "host_ip": "127.0.0.1"}),
+        "api": _svc({"target": 80, "published": "8081", "host_ip": "127.0.0.2"}),
+        "dns": _svc({"target": 53, "published": "8080", "protocol": "udp"}),
+        "worker": _svc({"target": 9000}),
+        "worker2": _svc({"target": 9000}),
+    }
+    found = [f for f in m.check({"services": services}) if f["rule"] == "ports.conflict"]
+    assert [(f["service"], f["severity"]) for f in found] == [("web", "high")]
+    assert "also published by admin" in found[0]["message"]
+
+
+def test_port_conflict_with_ranges_and_any_address():
+    services = {
+        "a": _svc({"target": 8000, "published": "8000-8005"}),
+        "b": _svc({"target": 80, "published": "8003", "host_ip": "127.0.0.1"}),
+    }
+    found = [f for f in m.check({"services": services}) if f["rule"] == "ports.conflict"]
+    assert len(found) == 1 and "8003/tcp" in found[0]["message"]
+    assert m.published_ports({"published": "9000-8000"}) == []
+    assert m.published_ports({"published": "x"}) == []
+
+
+def test_ignore_option(tmp_path):
+    services = {"a": _svc({"target": 80, "published": "80"}), "b": _svc({"target": 80, "published": "80"})}
+    f = tmp_path / "compose.json"
+    f.write_text(json.dumps({"services": services}))
+    assert run_script(SKILL, SCRIPT, str(f)).returncode == 1
+    r = run_script(SKILL, SCRIPT, str(f), "--ignore", "ports.conflict", "--json")
+    assert r.returncode == 0 and json.loads(r.stdout)["findings"] == []
